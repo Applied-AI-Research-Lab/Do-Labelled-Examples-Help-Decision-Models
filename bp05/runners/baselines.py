@@ -5,7 +5,7 @@ import random
 
 import numpy as np
 
-from ..config import BUDGETS, HF_MODELS, SEED, TASKS, TASKS_DIR
+from ..config import BUDGETS, HF_MODELS, SEED, TASKS, TASKS_DIR, revision
 from ..records import budget_pool
 from ..utils import Timer, append_jsonl, get_logger, read_jsonl
 from .common import base_parser, jobs, pred_row
@@ -53,17 +53,17 @@ def run_embedlr(args):
             log.info("%s %s: trained on %d labels", task, key, len(idx))
 
 
-def run_modernbert(task, recs, out, epochs=3, lr=5e-5, bs=32, max_len=128):
+def train_modernbert(task, train, epochs=3, lr=5e-5, bs=32, max_len=128, tag=""):
     import torch
     from torch.utils.data import DataLoader
     from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
 
     torch.manual_seed(SEED)
     labels = json.loads((TASKS_DIR / task / "labels.json").read_text())
-    train = read_jsonl(TASKS_DIR / task / "pool_dedup.jsonl")
     lab2id = {l: i for i, l in enumerate(labels)}
-    tok = AutoTokenizer.from_pretrained(HF_MODELS["modernbert"])
-    model = AutoModelForSequenceClassification.from_pretrained(HF_MODELS["modernbert"], num_labels=len(labels)).cuda()
+    rev = revision("modernbert")
+    tok = AutoTokenizer.from_pretrained(HF_MODELS["modernbert"], revision=rev)
+    model = AutoModelForSequenceClassification.from_pretrained(HF_MODELS["modernbert"], num_labels=len(labels), revision=rev).cuda()
     data = [(r["text"], lab2id[r["label"]]) for r in train]
 
     def collate(b):
@@ -83,15 +83,28 @@ def run_modernbert(task, recs, out, epochs=3, lr=5e-5, bs=32, max_len=128):
                 loss = model(**batch).loss
             loss.backward(); opt.step(); sched.step(); opt.zero_grad()
             tot += loss.item()
-        log.info("%s epoch %d loss %.4f", task, ep, tot / len(dl))
+        log.info("%s %s epoch %d loss %.4f", task, tag, ep, tot / len(dl))
     model.eval()
+
+    def predict(texts):
+        P = []
+        for i in range(0, len(texts), 128):
+            enc = tok(texts[i:i + 128], truncation=True, max_length=max_len, padding=True, return_tensors="pt").to("cuda")
+            with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
+                P += model(**enc).logits.float().softmax(-1).cpu().tolist()
+        return labels, P
+
+    return predict
+
+
+def run_modernbert(task, recs, out):
+    predict = train_modernbert(task, read_jsonl(TASKS_DIR / task / "pool_dedup.jsonl"))
     rows = []
     for i in range(0, len(recs), 128):
         chunk = recs[i:i + 128]
-        enc = tok([r["text"] for r in chunk], truncation=True, max_length=max_len, padding=True, return_tensors="pt").to("cuda")
-        with Timer() as t, torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
-            P = model(**enc).logits.float().softmax(-1).cpu().tolist()
-        rows += [pred_row(r, "modernbert", {o: p[lab2id[o]] for o in r["options"]}, t.seconds / len(chunk))
+        with Timer() as t:
+            labels, P = predict([r["text"] for r in chunk])
+        rows += [pred_row(r, "modernbert", {o: p[labels.index(o)] for o in r["options"]}, t.seconds / len(chunk))
                  for r, p in zip(chunk, P)]
     append_jsonl(out, rows)
 

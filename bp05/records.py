@@ -52,8 +52,8 @@ def dedup_pool(pool, emb_pool, emb_test):
     return [p for p, k in zip(pool, keep) if k], emb_pool[keep]
 
 
-def budget_pool(pool: list[dict], b: int, task: str) -> list[int]:
-    rng = random.Random(f"{SEED}-{task}-budget{b}")
+def budget_pool(pool: list[dict], b: int, task: str, draw: int = 1) -> list[int]:
+    rng = random.Random(f"{SEED}-{task}-budget{b}" + (f"-pool{draw}" if draw > 1 else ""))
     by = {}
     for i, p in enumerate(pool):
         by.setdefault(p["label"], []).append(i)

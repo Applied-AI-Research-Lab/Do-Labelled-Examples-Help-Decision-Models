@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .config import HF_MODELS, TASKS, TASKS_DIR
+from .config import HF_MODELS, TASKS, TASKS_DIR, revision
 from .utils import get_logger, read_jsonl
 
 log = get_logger("embed")
@@ -14,9 +14,9 @@ def load_model():
     import torch
     from transformers import AutoModel, AutoTokenizer
     device = os.environ.get("EMBED_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
-    tok = AutoTokenizer.from_pretrained(HF_MODELS["embed"], padding_side="left")
+    tok = AutoTokenizer.from_pretrained(HF_MODELS["embed"], padding_side="left", revision=revision("embed"))
     dtype = torch.bfloat16 if device == "cuda" else torch.float32
-    model = AutoModel.from_pretrained(HF_MODELS["embed"], dtype=dtype).to(device).eval()
+    model = AutoModel.from_pretrained(HF_MODELS["embed"], dtype=dtype, revision=revision("embed")).to(device).eval()
     return tok, model, device
 
 

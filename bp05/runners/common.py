@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import zlib
 
-from ..config import TASKS, conditions_for, raw_path, records_path
+from ..config import ROUND1, TASKS, conditions_for, raw_path, records_path
 from ..utils import done_ids, get_logger, read_jsonl
 
 log = get_logger("runner")
@@ -31,7 +31,11 @@ def jobs(args, model: str):
     for task in tasks:
         conds = conditions_for(task, model)
         if args.conditions != "all":
-            conds = [c for c in args.conditions.split(",") if c in conds]
+            known = list(conds)
+            if ROUND1:
+                from ..config_round1 import LATENCY
+                known += LATENCY
+            conds = [c for c in args.conditions.split(",") if c in known]
         for cond in conds:
             rp = records_path(task, cond)
             if not rp.exists():

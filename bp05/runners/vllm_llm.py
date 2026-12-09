@@ -4,7 +4,7 @@ import json
 import re
 
 from ..config import (HF_MODELS, READOUT_PRUNE, READOUT_TOP_LOGPROBS, SEED, THINK, VLLM_GPU_MEM,
-                      VLLM_MAX_MODEL_LEN)
+                      VLLM_MAX_MODEL_LEN, revision)
 from ..prompts import (READOUT_PREFILL, generative_schema, generative_user_prompt,
                        readout_user_prompt, verbalized_probs)
 from ..readout import char_token_ids, score_options, vllm_backend
@@ -17,7 +17,8 @@ log = get_logger("vllm")
 def build_llm(llm_key: str):
     from vllm import LLM
 
-    kwargs = dict(model=HF_MODELS[llm_key], max_model_len=VLLM_MAX_MODEL_LEN,
+    kwargs = dict(model=HF_MODELS[llm_key], revision=revision(llm_key), tokenizer_revision=revision(llm_key),
+                  max_model_len=VLLM_MAX_MODEL_LEN,
                   gpu_memory_utilization=VLLM_GPU_MEM, enable_prefix_caching=True,
                   max_logprobs=READOUT_TOP_LOGPROBS, seed=SEED)
     try:
@@ -139,6 +140,7 @@ def main():
     ap = base_parser("Run Qwen/Gemma with vLLM (readout, generative or think)")
     ap.add_argument("--llm", choices=["qwen", "gemma"], required=True)
     ap.add_argument("--mode", choices=list(MODE_KEY), required=True)
+    ap.add_argument("--chunk-size", type=int, default=None, help="records per batch (1 = single-request latency)")
     args = ap.parse_args()
     if args.mode == "think" and args.llm != "qwen":
         raise SystemExit("think mode is planned for Qwen3.8 only")
@@ -146,7 +148,7 @@ def main():
     llm = build_llm(args.llm)
     run = {"readout": run_readout, "generative": run_generative, "think": run_think}[args.mode]
     for task, cond, recs, out in jobs(args, model_key):
-        run(llm, model_key, recs, out)
+        run(llm, model_key, recs, out, **({"chunk_size": args.chunk_size} if args.chunk_size else {}))
         log.info("done %s", out)
 
 

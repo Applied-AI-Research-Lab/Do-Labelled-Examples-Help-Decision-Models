@@ -7,7 +7,7 @@ import time
 
 import numpy as np
 
-from ..config import BUDGETS, HF_MODELS, SEED, TASKS, TASKS_DIR, raw_path, records_path
+from ..config import BUDGETS, HF_MODELS, RECORDS_DIR, SEED, TASKS, TASKS_DIR, raw_path, revision
 from ..records import budget_pool
 from ..utils import append_jsonl, done_ids, get_logger, read_jsonl
 from .common import pred_row
@@ -51,30 +51,31 @@ def _embed(texts, tok, model, device, bs=64):
     return np.concatenate(out)
 
 
-def train_and_predict(task: str, b: int, run_name: str, max_steps: int | None):
+def train_and_predict(task: str, b: int, run_name: str, max_steps: int | None, draw: int = 1):
     import torch
     from sklearn.linear_model import LogisticRegression
     from transformers import AutoModel, AutoTokenizer, get_linear_schedule_with_warmup
 
-    out = raw_path(run_name, f"setfit_b{b}", task, "k0")
+    key = f"setfit_b{b}" + (f"_p{draw}" if draw > 1 else "")
+    out = raw_path(run_name, key, task, "k0")
     if done_ids(out):
         log.info("%s b%d: already done (%s)", task, b, out)
         return
     d = TASKS_DIR / task
     pool = read_jsonl(d / "pool_dedup.jsonl")
-    idx = budget_pool(pool, b, task)
+    idx = budget_pool(pool, b, task, draw)
     texts, labels = [pool[i]["text"] for i in idx], [pool[i]["label"] for i in idx]
-    recs = read_jsonl(records_path(task, "k0"))
-    pairs = make_pairs(labels, ITERATIONS, f"{SEED}-{task}-setfit-b{b}")
+    recs = read_jsonl(RECORDS_DIR / task / "k0.jsonl")
+    pairs = make_pairs(labels, ITERATIONS, f"{SEED}-{task}-setfit-b{b}" + (f"-pool{draw}" if draw > 1 else ""))
     steps = (len(pairs) + BATCH - 1) // BATCH
     if max_steps:
         steps = min(steps, max_steps)
     log.info("%s b%d: %d labelled examples, %d pairs, %d steps", task, b, len(idx), len(pairs), steps)
 
-    torch.manual_seed(SEED)
+    torch.manual_seed(SEED + draw - 1)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    tok = AutoTokenizer.from_pretrained(HF_MODELS["embed"], padding_side="left")
-    model = AutoModel.from_pretrained(HF_MODELS["embed"], dtype=torch.float32).to(device)
+    tok = AutoTokenizer.from_pretrained(HF_MODELS["embed"], padding_side="left", revision=revision("embed"))
+    model = AutoModel.from_pretrained(HF_MODELS["embed"], dtype=torch.float32, revision=revision("embed")).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=LR)
     sched = get_linear_schedule_with_warmup(opt, int(WARMUP * steps), steps)
     t0 = time.time()
@@ -107,7 +108,7 @@ def train_and_predict(task: str, b: int, run_name: str, max_steps: int | None):
     rows = []
     for r, p in zip(recs, P):
         dd = dict(zip(clf.classes_, p))
-        rows.append(pred_row(r, f"setfit_b{b}", {o: float(dd.get(o, 0.0)) for o in r["options"]}, lat,
+        rows.append(pred_row(r, key, {o: float(dd.get(o, 0.0)) for o in r["options"]}, lat,
                              meta={"train_size": len(idx), "pairs": len(pairs), "steps": steps, "train_s": round(train_s, 1),
                                    "loss_first": float(np.mean(losses[:max(1, steps // 10)])),
                                    "loss_last": float(np.mean(losses[-max(1, steps // 10):]))}))
@@ -123,12 +124,14 @@ def main():
     ap.add_argument("--tasks", default="all")
     ap.add_argument("--budgets", default=",".join(map(str, BUDGETS)))
     ap.add_argument("--run-name", default="setfit")
+    ap.add_argument("--pool-draws", default="1", help="comma list of label-pool draws (1 = the original pools)")
     ap.add_argument("--max-steps", type=int, default=None, help="smoke test: stop training after N steps")
     args = ap.parse_args()
     tasks = TASKS if args.tasks == "all" else args.tasks.split(",")
     for t in tasks:
         for b in [int(x) for x in args.budgets.split(",")]:
-            train_and_predict(t, b, args.run_name, args.max_steps)
+            for p in [int(x) for x in args.pool_draws.split(",")]:
+                train_and_predict(t, b, args.run_name, args.max_steps, p)
     log.info("SETFIT-RUNS-DONE %s", json.dumps({"tasks": tasks, "budgets": args.budgets, "run": args.run_name}))
 
 

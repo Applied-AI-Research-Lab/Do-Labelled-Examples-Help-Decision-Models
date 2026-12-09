@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sys
 
-from ..config import HF_MODELS
+from ..config import HF_MODELS, revision
 from ..prompts import clef_record
 from ..utils import Timer, append_jsonl, chunked, get_logger
 from .common import base_parser, jobs, pred_row
@@ -14,7 +14,7 @@ def load(variant: str):
     import torch
     from huggingface_hub import snapshot_download
 
-    path = snapshot_download(HF_MODELS[variant])
+    path = snapshot_download(HF_MODELS[variant], revision=revision(variant))
     sys.path.insert(0, path)
     from joint_schema_model import collate_records, encode_record, load_release_model
 

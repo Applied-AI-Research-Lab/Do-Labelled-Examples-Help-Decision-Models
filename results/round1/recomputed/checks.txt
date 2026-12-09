@@ -1,0 +1,7 @@
+cross-checks against the server tables (max |diff|):
+  regression 5 draws vs server: 8.13e-15
+  ECE round1 conditions vs server (non-Jev): 6.07e-10
+  mechanism nolab-k0 vs server: 0
+  coverage (point rule) vs server: 0
+  churn mean (5 draws) vs server: 0
+  budget: better-classifier mean and count above vs server: 0

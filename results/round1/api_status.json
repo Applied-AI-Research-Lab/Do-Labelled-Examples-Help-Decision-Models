@@ -1,0 +1,12 @@
+{
+ "jev": {
+  "expected": 64800,
+  "answered": 64800,
+  "complete": true
+ },
+ "pplx_api": {
+  "expected": 64800,
+  "answered": 64800,
+  "complete": true
+ }
+}

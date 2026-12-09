@@ -1,0 +1,17 @@
+model,task,condition,agreement,acc_oct,acc_nov
+jev,banking77,k0,0.9975,0.8125,0.8125
+jev,banking77,k16_knn,0.9925,0.9525,0.9525
+jev,bitext,k0,1.0,0.9125,0.9125
+jev,bitext,k16_knn,1.0,0.9975,0.9975
+jev,fomc,k0,0.985,0.6775,0.6875
+jev,fomc,k16_knn,0.9775,0.705,0.705
+jev,tw_topic,k0,0.975,0.6925,0.6975
+jev,tw_topic,k16_knn,0.9825,0.835,0.8325
+pplx_api,banking77,k0,0.89,0.81,0.895
+pplx_api,banking77,k16_knn,0.99,0.96,0.97
+pplx_api,bitext,k0,0.9625,0.935,0.9375
+pplx_api,bitext,k16_knn,1.0,0.9975,0.9975
+pplx_api,fomc,k0,0.9475,0.6175,0.625
+pplx_api,fomc,k16_knn,0.96,0.7225,0.7325
+pplx_api,tw_topic,k0,0.8925,0.73,0.705
+pplx_api,tw_topic,k16_knn,0.975,0.875,0.8675

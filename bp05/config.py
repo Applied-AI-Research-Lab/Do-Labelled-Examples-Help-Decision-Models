@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -8,6 +9,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 TASKS_DIR = DATA_DIR / "tasks"
 RECORDS_DIR = DATA_DIR / "records"
 RESULTS_ROOT = PROJECT_ROOT / "results"
+ROUND1 = os.environ.get("BP05_ROUND1") == "1"
 
 SEED = 20261010
 TASKS = ["banking77", "bitext", "fomc", "tw_topic"]
@@ -49,7 +51,27 @@ HF_MODELS = {
     "gemma": "google/gemma-4-31B-it",
     "embed": "Qwen/Qwen3-Embedding-0.6B",
     "modernbert": "answerdotai/ModernBERT-large",
+    "mac_readout": "Qwen/Qwen3-0.6B",
 }
+
+HF_REVISIONS = {
+    "clef": "0b331204bb13fbd2ca93a64df1956f5b55478ce5",
+    "pplx": "6195aa55a72ae21e503c8a60198f7b390d42adb5",
+    "qwen": "017b9c7af6b5689d5dd426a76e0bc077eb5ca20a",
+    "gemma": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+    "modernbert": "45bb4654a4d5aaff24dd11d4781fa46d39bf8c13",
+}
+ROUND1_RECORDS_DIR = DATA_DIR / "records_round1"
+REVISIONS_FILE = ROUND1_RECORDS_DIR / "revisions.json"
+
+
+def revision(key: str) -> str | None:
+    if key in HF_REVISIONS:
+        return HF_REVISIONS[key]
+    if REVISIONS_FILE.exists():
+        return json.loads(REVISIONS_FILE.read_text()).get(key)
+    return None
+
 
 READOUT_TOP_LOGPROBS = 64
 READOUT_PRUNE = 1e-5
@@ -70,10 +92,13 @@ def raw_path(run_name: str, model: str, task: str, condition: str) -> Path:
 
 
 def records_path(task: str, condition: str) -> Path:
-    return RECORDS_DIR / task / f"{condition}.jsonl"
+    return (ROUND1_RECORDS_DIR if ROUND1 else RECORDS_DIR) / task / f"{condition}.jsonl"
 
 
 def conditions_for(task: str, model: str) -> list[str]:
+    if ROUND1:
+        from .config_round1 import round1_conditions_for
+        return round1_conditions_for(model)
     if model == "modernbert" or model.startswith("embedlr"):
         return ["k0"]
     return list(CONDITIONS)

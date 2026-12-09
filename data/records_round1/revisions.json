@@ -1,0 +1,93 @@
+{
+ "clef_cache": [
+  {
+   "hash": "2f3de3dd85f379784083b0814d997ab627200f0c",
+   "refs": [],
+   "modified": "2026-10-06T22:08:41"
+  },
+  {
+   "hash": "0b331204bb13fbd2ca93a64df1956f5b55478ce5",
+   "refs": [],
+   "modified": "2026-10-11T20:59:55"
+  },
+  {
+   "hash": "a30162b99d68a481d8bd75d38df069a0cf83df40",
+   "refs": [],
+   "modified": "2026-10-19T21:04:39"
+  },
+  {
+   "hash": "cfddda043dd190ef3b01cff449d5ee8cff1e8ec6",
+   "refs": [],
+   "modified": "2026-11-05T12:12:24"
+  },
+  {
+   "hash": "171287b2571042abec9e7b99752aee58216b0ed0",
+   "refs": [
+    "main"
+   ],
+   "modified": "2026-11-12T10:04:35"
+  }
+ ],
+ "clef": "0b331204bb13fbd2ca93a64df1956f5b55478ce5",
+ "pplx_cache": [
+  {
+   "hash": "6195aa55a72ae21e503c8a60198f7b390d42adb5",
+   "refs": [],
+   "modified": "2026-10-11T21:06:01"
+  },
+  {
+   "hash": "14c9d90137962d300f3de95633f7b6535e80c5ce",
+   "refs": [
+    "main"
+   ],
+   "modified": "2026-10-12T18:50:06"
+  }
+ ],
+ "pplx": "6195aa55a72ae21e503c8a60198f7b390d42adb5",
+ "qwen_cache": [
+  {
+   "hash": "017b9c7af6b5689d5dd426a76e0bc077eb5ca20a",
+   "refs": [],
+   "modified": "2026-10-06T22:01:54"
+  },
+  {
+   "hash": "c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+   "refs": [
+    "main"
+   ],
+   "modified": "2026-11-15T07:16:49"
+  }
+ ],
+ "qwen": "017b9c7af6b5689d5dd426a76e0bc077eb5ca20a",
+ "gemma_cache": [
+  {
+   "hash": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+   "refs": [
+    "main"
+   ],
+   "modified": "2026-10-06T21:56:58"
+  }
+ ],
+ "gemma": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+ "modernbert_cache": [
+  {
+   "hash": "45bb4654a4d5aaff24dd11d4781fa46d39bf8c13",
+   "refs": [
+    "main"
+   ],
+   "modified": "2026-10-11T21:06:26"
+  }
+ ],
+ "modernbert": "45bb4654a4d5aaff24dd11d4781fa46d39bf8c13",
+ "embed_cache": [
+  {
+   "hash": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+   "refs": [
+    "main"
+   ],
+   "modified": "2026-10-13T08:15:24"
+  }
+ ],
+ "embed": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+ "embed_check_min_cosine": 0.9996519088745117
+}
